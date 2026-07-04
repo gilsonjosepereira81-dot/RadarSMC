@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: radar_alpha
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - ./.env.deploy
+    environment:
+      APP_NAME: Radar Alpha API
+      ENVIRONMENT: production
+      DEBUG: "false"
+      API_V1_PREFIX: /api/v1
+      AUTO_BOOTSTRAP: "true"
+      DEMO_MODE: "false"
+      DEMO_USER_NAME: Admin Trader
+      DEMO_USER_EMAIL: admin@${APP_DOMAIN}
+      BINANCE_BASE_URL: https://api.binance.com
+      TWELVEDATA_BASE_URL: https://api.twelvedata.com
+      SCAN_CANDLE_LIMIT: "250"
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: ["rq", "worker", "scan_jobs", "webhook_events", "--url", "redis://redis:6379/0"]
+    env_file:
+      - ./.env.deploy
+    environment:
+      APP_NAME: Radar Alpha API
+      ENVIRONMENT: production
+      DEBUG: "false"
+      API_V1_PREFIX: /api/v1
+      AUTO_BOOTSTRAP: "true"
+      DEMO_MODE: "false"
+      DEMO_USER_NAME: Admin Trader
+      DEMO_USER_EMAIL: admin@${APP_DOMAIN}
+      BINANCE_BASE_URL: https://api.binance.com
+      TWELVEDATA_BASE_URL: https://api.twelvedata.com
+      SCAN_CANDLE_LIMIT: "250"
+    depends_on:
+      - postgres
+      - redis
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    env_file:
+      - ./.env.deploy
+    environment:
+      APP_NAME: Radar Alpha
+      API_BASE_URL: ${API_BASE_URL}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file:
+      - ./.env.deploy
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - api
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

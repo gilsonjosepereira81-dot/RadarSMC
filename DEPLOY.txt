@@ -1,0 +1,33 @@
+RADAR ALPHA - PRODUCAO ONLINE
+
+Opcoes preparadas neste pacote:
+
+1) Render (mais simples com servicos gerenciados)
+- arquivo: render.yaml
+- cria frontend, API, worker, Postgres e Redis
+- exige conta Render e repositorio Git conectado
+
+2) VPS / Coolify / Docker Compose
+- arquivo: docker-compose.production.yml
+- proxy HTTPS com Caddy em Caddyfile
+- copiar .env.deploy.example para .env.deploy e ajustar dominios/segredos
+- exige servidor Linux com Docker Compose e DNS apontando para o servidor
+
+Frontend em producao:
+- usa config.js em runtime
+- a variavel principal e API_BASE_URL
+
+Backend em producao:
+- usar backend/.env.production.example como referencia
+- definir DEMO_MODE=false para producao real
+- configurar TWELVEDATA_API_KEY para Forex ao vivo
+
+Dominios esperados:
+- app.seudominio.com para frontend
+- api.seudominio.com para backend
+
+Validacao basica apos deploy:
+- GET /api/v1/health
+- GET /api/v1/health/dependencies
+- login com usuario admin/demo configurado
+- executar scan e conferir cards no frontend
